@@ -12,6 +12,7 @@ class TFT_eSPI {
   int bw = 0, bh = 0, depth = 16;   // misure vere del buffer
   const uint16_t *dietro = nullptr; int passo = 0;   // fondo del Menu: prende il posto del nero e del colore dei tasti
   std::vector<uint8_t> b8; std::vector<uint16_t> b16;
+  int clip0 = 0, clip1 = 1 << 30;   // il testo si disegna solo fra queste colonne (pixel veri)
   virtual ~TFT_eSPI() {}
   void init(); void setRotation(int) {}
   void run(int x0, int x1, int y, uint32_t c);           // [x0,x1) in pixel veri

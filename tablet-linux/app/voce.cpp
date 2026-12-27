@@ -1,6 +1,7 @@
 // La voce di Buddy: versetti inventati al momento (sintesi, nessuna registrazione), dall'altoparlante del tablet.
 #include <Arduino.h>
 #include <Preferences.h>
+#include "funzioni.h"
 #include <atomic>
 #include <dirent.h>
 #include <fcntl.h>
@@ -184,7 +185,7 @@ static void ascolta() {
   if (wanted < 0) speak(V_ECO);
   wanted = -1; mouth = 0; lastEnd = millis(); stato = 0; busy = false;
 }
-bool ascoltoInizia() { if (!voceVolume() || stato || notte()) return false; basta = false; stato = 1; std::thread(ascolta).detach(); return true; }
+bool ascoltoInizia() { static const bool on = funz("pappagallo"); if (!on || !voceVolume() || stato || notte()) return false; basta = false; stato = 1; std::thread(ascolta).detach(); return true; }
 
 int voceProva(const char *in, const char *out) {   // buddy pappagallo in.raw (16 kHz) out.raw (24 kHz)
   FILE *f = fopen(in, "rb"); if (!f) return 1; std::vector<float> x; int16_t v; while (fread(&v, 2, 1, f) == 1) x.push_back(v / 32768.0f); fclose(f);

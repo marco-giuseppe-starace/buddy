@@ -21,3 +21,6 @@ tablet-linux/app/tablet/
 tablet-linux/app/immagini/
 tablet-linux/occhi/occhi
 tablet-linux/suono/moduli/
+tablet-linux/configuratore/bin/
+tablet-linux/configuratore/obj/
+tablet-linux/configuratore/pubblicato/

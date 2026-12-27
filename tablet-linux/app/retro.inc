@@ -114,7 +114,7 @@ void retroPronto() {   // dopo aver messo le lastre: da qui in poi il fondo e' q
   tft.dietro = &fondo[marginX]; tft.passo = RW; retro = true; retroLati();
 }
 static void retroGiro() {   // la griglia scorre; si ferma a schermo spento e con la batteria bassa
-  static uint32_t prima; static float fase; static const bool fermo = getenv("BUDDY_FERMO"); uint32_t now = millis();
+  static uint32_t prima; static float fase; static const bool fermo = getenv("BUDDY_FERMO") || !funz("griglia"); uint32_t now = millis();
   if (!retro || dark || fermo || risparmio() || now - prima < 66) return;
   fase = fmodf(fase + min(now - prima, (uint32_t)200) * .00045f, 1.0f); prima = now;
   static uint16_t nuova[RW]; int y0 = RH, y1 = 0;

@@ -10,6 +10,10 @@ Buddy è un personaggio animato per un vecchio tablet riportato in vita con Linu
 |---|---|
 | ![Monitor](immagini/monitor.png) | ![Audio](immagini/audio.png) |
 
+| Scrivania | Cosa sta facendo Claude Code |
+|---|---|
+| ![Scrivania](immagini/scrivania.png) | ![Claude](immagini/claude.png) |
+
 ![Buddy da accudire](immagini/cura.png)
 
 ## Cosa fa
@@ -26,6 +30,9 @@ Buddy è un personaggio animato per un vecchio tablet riportato in vita con Linu
 | Fame, sonno, bagnetto e gioco; di notte dorme | sì | no |
 | Ti segue con lo sguardo usando la fotocamera | sì | no |
 | Menu in stile anni '80 | sì | no |
+| Scrivania: ora, meteo, notizie, PC, rete e canzone con le barre | sì | no |
+| Pagina Claude: le azioni di Claude Code in diretta | sì | no |
+| Buddy Configurator, per scegliere funzioni e tasti dal PC | sì | no |
 
 ## Hardware
 
@@ -47,6 +54,18 @@ Buddy è un personaggio animato per un vecchio tablet riportato in vita con Linu
    Chiede i permessi di amministratore per leggere la temperatura del processore e le ventole.
 3. Per avviarlo insieme a Windows, esegui `installa_avvio_automatico.ps1` come amministratore.
 
+## Buddy Configurator
+
+![Buddy Configurator](immagini/configuratore.png)
+
+Programma per Windows che legge e cambia le impostazioni del tablet: tasti del Menu, funzioni, voce, luce, notizie, città del meteo e orari della nanna. Serve l'SDK di .NET 11; nella cartella `tablet-linux/configuratore`:
+
+```
+dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o pubblicato
+```
+
+Si collega al tablet con la chiave `manutenzione` della cartella `tablet-linux/chiavi/`, quindi va lasciato dentro `tablet-linux/`.
+
 ## Come è organizzato
 
 | Cartella | Contenuto |
@@ -54,6 +73,7 @@ Buddy è un personaggio animato per un vecchio tablet riportato in vita con Linu
 | `esp32/` | programma del PC: sensori, musica, comandi, collegamento |
 | `esp32/buddy/` | programma della schedina |
 | `tablet-linux/app/` | lo stesso programma adattato al tablet, con le aggiunte |
+| `tablet-linux/configuratore/` | Buddy Configurator, in C# |
 | `tablet-linux/occhi/` | fotocamera e ricerca dei visi |
 | `tablet-linux/suono/` | audio, tasti del volume e preparazione delle voci |
 | `tablet-linux/finale/` | preparazione del sistema Linux |
@@ -76,6 +96,8 @@ Questa parte è quindi un riferimento, non un'installazione pronta all'uso.
 - Le immagini della fotocamera sono analizzate sul tablet, senza salvarle né inviarle. Buddy non riconosce chi è la persona. Chiudendogli gli occhi la fotocamera si spegne.
 - Quello che Buddy ascolta per ripeterlo resta in memoria solo il tempo di ripeterlo.
 - Al tablet arrivano il tipo e il nome del programma aperto, non i titoli delle finestre. Con la musica arriva anche il titolo della canzone.
+- La pagina Claude riceve solo le azioni (tipo, nome del file o descrizione, esito) e soltanto mentre è aperta. Richieste e risposte non lasciano il PC. Il comando completo è spento di base. Un filtro nasconde ciò che somiglia a una password, ma non può essere perfetto.
+- Per meteo e notizie il tablet contatta Open-Meteo, inviando le coordinate della città scelta, e il sito delle notizie, solo mentre la Scrivania è aperta. Per misurare la rete fa un ping a 1.1.1.1.
 - Il collegamento Wi-Fi tra PC e tablet passa da SSH.
 
 ## Crediti e licenze

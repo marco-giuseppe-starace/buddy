@@ -126,7 +126,7 @@ int TFT_eSPI::drawString(const String &s, float x, float y, int f) {
     for (int j = 0; j < g.h; j++) {
       int yy = Y + g.oy + j; if ((unsigned)yy >= (unsigned)bh) continue;
       for (int i = 0; i < g.w; i++) {
-        int v = a[j * g.w + i], xx = X + i; if (v < 8 || (unsigned)xx >= (unsigned)bw) continue;
+        int v = a[j * g.w + i], xx = X + i; if (v < 8 || (unsigned)xx >= (unsigned)bw || xx < clip0 || xx >= clip1) continue;
         if (depth == 4) { if (v > 110) b8[yy * bw + xx] = tcol; }
         else { uint16_t &d = b16[yy * bw + xx]; d = v > 247 ? tcol : alphaBlend(v, tcol, d); }
       }

@@ -4,8 +4,10 @@ from PIL import Image
 exe, out = sys.argv[1:3]; os.makedirs(out, exist_ok=True)
 d='/tmp/buddyprova'; shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
 fb=d+'/fb'; open(fb,'wb').write(bytes(800*1280*2))
-p=subprocess.Popen(exe.split(), env={**os.environ,'BUDDY_FB':fb,'BUDDY_DIR':d+'/cfg','BUDDY_PORT':'7399'}, stderr=open(d+'/err','w'))
-S='S;37;55;72;61;18.4;32;5.1;12;21:47;F:CPU=1240;F:Case=890;F:GPU=1500;'+';'.join('D:'+x for x in ['Download=3.2 MB/s','Upload=120 KB/s','Disco C=61%','Processi=312','CPU GHz=4.62','GPU W=183 W','Rete=Ethernet','Ping=12 ms','Acceso=5h 12m'])
+open(d+'/meteo','w').write('{"current":{"temperature_2m":4.1,"relative_humidity_2m":85,"weather_code":2,"wind_speed_10m":3.1,"is_day":1},"daily":{"temperature_2m_max":[12.0,13.7],"temperature_2m_min":[-1.9,3.8]}}')
+open(d+'/news','w',encoding='utf-8').write(''.join('<item><title><![CDATA['+x+']]></title></item>' for x in ['Titolo di prova: la città è più bella con un’“aurora” boreale sopra i tetti, e tutti corrono a guardarla dai balconi di casa','Corto']))
+p=subprocess.Popen(exe.split(), env={**os.environ,'BUDDY_FB':fb,'BUDDY_DIR':d+'/cfg','BUDDY_PORT':'7399','BUDDY_METEO':'cat '+d+'/meteo','BUDDY_NOTIZIE':'cat '+d+'/news','BUDDY_PING':'echo time=18.4'}, stderr=open(d+'/err','w'))
+S='S;37;55;72;61;18.4;32;5.1;12;21:47;F:CPU=1240;F:Case=890;F:GPU=1500;'+';'.join('D:'+x for x in ['Download=3.2 MB/s','Upload=120 KB/s','Disco C=61%','C libero=389 GB','Processi=312','CPU GHz=4.62','GPU W=183 W','Rete=Ethernet','Ping=12 ms','Acceso=5h 12m'])
 got=b''
 def shot(n):
     b=open(fb,'rb').read(); im=Image.frombytes('RGB',(800,1280),b,'raw','BGR;16').transpose(Image.ROTATE_270); im.save(f'{out}/{n}.png'); return im
@@ -28,8 +30,8 @@ try:
     for i,s in enumerate((0,1,2,3,5)): send(f'R;{s}'); dati(1.2,'A;60;1;0'); ims.append(shot(f'05_gara{i}'))
     send('R;-1')
     send('T;10;10'); dati(.6); ims.append(shot('10_menu')); send('T;40;20'); dati(.3); ims.append(shot('10_menu_girato')); send('T;40;20')
-    for i,n in enumerate(['monitor','dettagli','audio','app','pc','luce','reattore']):
-        send(f'T;{40+79*(i%4)};{80 if i<4 else 170}'); dati(1 if n!='reattore' else 2); ims.append(shot(f'1{i+1}_{n}'))
+    for i,n in enumerate(['monitor','dettagli','audio','app','pc','luce','scrivania']):
+        send(f'T;{40+79*(i%4)};{80 if i<4 else 170}'); dati(1 if n!='scrivania' else 3); ims.append(shot(f'1{i+1}_{n}'))
         if n=='app': send('T;50;80'); dati(.4); ims.append(shot('18_avviso'))
         if n=='pc': send('T;250;80'); dati(.4); ims.append(shot('19_conferma')); send('T;235;165'); dati(.3); print('spegni/sospendi ->',[x for x in got.split(b'\n') if x.startswith(b'CMD')])
         if n=='luce': send('T;40;80'); dati(.2)

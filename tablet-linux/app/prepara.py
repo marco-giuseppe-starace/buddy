@@ -15,11 +15,24 @@ m = leggi('main.cpp'); i, j = m.index('const Button HOME_B'), m.index('constexpr
 tasti = cambia(m[i:j], ('I_ATOM, TFT_RED', 'I_ATOM, 0xB37F'), ('I_BUDDY, TFT_ORANGE', 'I_BUDDY, 0x3F3F'), ('TFT_GREEN', '0x3FF1'), ('TFT_MAGENTA', '0xFA99'), ('TFT_RED', '0xFA2B'), ('TFT_ORANGE', '0xFCA8'), ('TFT_YELLOW', '0xFF29'), ('TFT_CYAN', '0x2F5F'))
 m = m[:i] + tasti + m[j:]
 (out / 'main.cpp').write_text(cambia(m,
-    ('  tft.fillScreen(BG);\n  if (p == BUDDY)', '''  if (buttonsFor(p) || p == CONFIRM) {
+    # solo i tasti scelti con Buddy Configurator; Buddy c'e' sempre
+    ('const Button *buttonsFor(int p) {', '''#include "funzioni.h"
+int menuQuanti = 0;
+const Button *menuTasti() {
+  static Button t[8]; static const char *const N[8] = {"m_monitor", "m_claude", "m_audio", "m_app", "m_pc", "m_luce", "m_scrivania", ""};
+  if (!menuQuanti) for (int i = 0; i < 8; i++) if (!*N[i] || funz(N[i])) t[menuQuanti++] = HOME_B[i];
+  return t;
+}
+const Button *buttonsFor(int p) {'''),
+    ('    case HOME: return HOME_B;', '    case HOME: return menuTasti();'),
+    ('int buttonCount(int p) { return p == HOME ? 8 : 6; }', 'int buttonCount(int p) { if (p != HOME) return 6; menuTasti(); return menuQuanti; }'),
+    ('  tft.fillScreen(BG);\n  if (p == BUDDY)', '''  if (buttonsFor(p) || p == CONFIRM || p == REACTOR || p == DETAILS) {
     retroApri();
     if (p == HOME) { retroCarta(3, 2, 82, 36, 8, TFT_CYAN, -1, 0); retroCarta(92, 2, 126, 36, 8, 0xB37F, -1, 0); retroCarta(224, 2, 40, 36, 8, 0xB37F, -1, 0); }
     else retroCarta(3, 2, 106, 36, 8, TFT_CYAN, -1, 0);
     if (p == CONFIRM) { retroCarta(15, 50, 290, 50, 8, 0xFF29, -1, 0); retroCarta(15, 125, 140, 80, 8, 0x3FF1, -1, 0); retroCarta(165, 125, 140, 80, 8, 0xFA2B, -1, 0); }
+    else if (p == REACTOR) scrivaniaCarte();
+    else if (p == DETAILS) registroCarte();
     else for (int i = 0, c = pageCols(p), w = buttonW(p); i < buttonCount(p); i++) {
       int x = (c == 4 ? 4 : 5) + (i % c) * buttonStep(p), y = HEADER_H + (i / c) * 90;
       retroCarta(x, y, w, 86, 8, buttonsFor(p)[i].color, x + w / 2, y + 32);
@@ -28,6 +41,21 @@ m = m[:i] + tasti + m[j:]
   } else retroChiudi();
   tft.fillScreen(BG);
   if (p == BUDDY)'''),
+    # la Scrivania prende il posto del Reattore
+    ('"Reattore"', '"Scrivania"'), ('  if (p == REACTOR && !fx.created()) {', '  if (false) {'), ('    if (isLive(p)) waiting();', '    if (p == REACTOR) scrivania(); else if (p == DETAILS) registro(); else if (isLive(p)) waiting();'),
+    # il registro di Claude prende il posto dei Dettagli
+    ('{"Dettagli", I_LIST', '{"Claude", I_TERM'), ('I_ATOM, I_BUDDY };', 'I_ATOM, I_BUDDY, I_TERM };'),
+ ('"Dettagli"', '"Claude"'), ('    details(rows, nd);\n', '    registro();\n'), (' || page == DETAILS || page == REACTOR;\n  tft.setTextDatum', ';\n  tft.setTextDatum'),
+    ('    sideBar(4, "CPU", v[1], v[2]);\n    sideBar(264, "GPU", v[3], v[4]);\n', '    scrivania();\n'),
+    ('  if (online && !screenOff && page == REACTOR && millis() - lastFrame >= 33) drawReactor();', '  if (!screenOff && page == REACTOR) scrivaniaGiro();\n  if (!screenOff && page == DETAILS) registroGiro();'),
+    ('  if (isLive(page) || (y < HEADER_H', '  if (page == REACTOR && scrivaniaTocco(x, y)) return;\n  if (page == DETAILS && registroTocco(x, y)) return;\n  if (isLive(page) || (y < HEADER_H'),
+    ('''      tft.fillCircle(x, y, 5, c);
+      tft.drawCircle(x, y, 10, c);
+      for (int a = 0; a < 360; a += 90) tft.drawArc(x, y, 18, 14, a + 10, a + 70, c, CARD);
+''', '''      tft.fillCircle(x, y, 17, c); tft.fillCircle(x, y, 14, CARD);
+      for (int a = 0; a < 360; a += 90) tft.fillCircle(x + 11 * sinf(a * DEG_TO_RAD), y + 11 * cosf(a * DEG_TO_RAD), 1, c);
+      tft.drawWideLine(x, y, x, y - 9, 2.6f, c); tft.drawWideLine(x, y, x + 6, y + 4, 2.6f, c);
+'''),
     ('  tft.fillRoundRect(3, 2, 106, 36, 8, 0x0451);', '  tft.fillRoundRect(3, 2, 106, 36, 8, BG);'), ('  tft.setTextColor(TFT_WHITE, 0x0451);\n  tft.drawString("Menu"', '  tft.setTextColor(TFT_WHITE, BG);\n  tft.drawString("Menu"'),
     ('  tft.fillRoundRect(15, 125, 140, 80, 8, 0x0320);\n  tft.fillRoundRect(165, 125, 140, 80, 8, 0x8000);', '  tft.drawRoundRect(15, 125, 140, 80, 8, 0x3FF1);\n  tft.drawRoundRect(165, 125, 140, 80, 8, 0xFA2B);'),
     ('  tft.setTextColor(TFT_YELLOW, BG);\n  tft.drawString(text, 160, 223, 2);', '  float tw = tft.textWidth(text, 2) + 16; tft.fillRoundRect(160 - tw / 2, 223, tw, 16.5f, 6, 0x1006);\n  tft.setTextColor(TFT_YELLOW);\n  tft.drawString(text, 160, 223, 2);'),
@@ -36,7 +64,7 @@ m = m[:i] + tasti + m[j:]
 #include "vista.h"
 #include "cura.h"
 void tastoGira(); void barraVolume();
-void retroApri(); void retroChiudi(); void retroPronto(); void retroCarta(float, float, float, float, float, uint16_t, float, float);
+void scrivania(); void scrivaniaGiro(); void scrivaniaCarte(); bool scrivaniaTocco(int, int); void registro(); void registroGiro(); void registroCarte(); bool registroTocco(int, int); void registroRiga(const char *); void retroApri(); void retroChiudi(); void retroPronto(); void retroCarta(float, float, float, float, float, uint16_t, float, float);
 void drawGira() {  // solo sul tablet: capovolge lo schermo
   tft.fillRoundRect(3, 2, 82, 36, 8, BG);
   tft.drawRoundRect(3, 2, 82, 36, 8, TFT_CYAN);
@@ -79,17 +107,22 @@ void drawBack() {'''),
       }
       tft.drawArc(x, y + 9, 7, 5, 310, 50, 0x3F3F, CARD);
 '''),
+    ('    case I_BUDDY:   // solo sul tablet', '''    case I_TERM:   // una finestrella con i comandi
+      tft.fillRoundRect(x - 18, y - 14, 36, 29, 5, c); tft.fillRoundRect(x - 16, y - 12, 32, 25, 3.5f, CARD); tft.fillRect(x - 16, y - 7, 32, 1.5f, c);
+      tft.drawWideLine(x - 11, y - 2, x - 5, y + 3, 2.4f, c); tft.drawWideLine(x - 5, y + 3, x - 11, y + 8, 2.4f, c); tft.fillRoundRect(x - 1, y + 6.5f, 11, 2.4f, 1.2f, c);
+      break;
+    case I_BUDDY:   // solo sul tablet'''),
     ('  int i = constrain((x - 2) / buttonStep(page), 0, c - 1) + (y >= 130 ? c : 0);\n', '''  // ogni tasto risponde solo dentro il suo riquadro (1 punto di tolleranza): il bordo nero non conta
   int bx = x - (c == 4 ? 4 : 5), by = y - HEADER_H, col = max(bx + 1, 0) / buttonStep(page), row = max(by + 1, 0) / 90;
   if (bx < -1 || col >= c || row > 1 || bx - col * buttonStep(page) > buttonW(page) || by - row * 90 > 86) return;
   int i = col + row * c;
 '''),
-    ('  if (buttonsFor(page) && page != HOME) drawBack();', '  if (page == HOME) drawGira();\n  if (buttonsFor(page) && page != HOME) drawBack();'),
-    ('void header(const char *clock) {', 'void barraNuova(bool);\nvoid barraTempo(bool);\nbool tastiVolume();\nvoid toccoGiro(); void ditoFinto(int);\nbool pieni(int p) { return p == MONITOR || p == DETAILS || p == REACTOR || p == BUDDY; }\nvoid header(const char *) {'),
+    ('  if (buttonsFor(page) && page != HOME) drawBack();', '  if (page == HOME) drawGira();\n  if ((buttonsFor(page) && page != HOME) || page == REACTOR || page == DETAILS) drawBack();'),
+    ('void header(const char *clock) {', 'void barraNuova(bool);\nvoid barraTempo(bool);\nbool tastiVolume();\nvoid toccoGiro(); void ditoFinto(int);\nbool pieni(int p) { return p == MONITOR || p == BUDDY; }\nvoid header(const char *) {'),
     ('  tft.drawString(TITLES[page], compact', '  if (page != HOME) tft.drawString(TITLES[page], compact'),
     ('  tft.setTextDatum(TR_DATUM);\n  tft.drawString(clock, 314, compact ? 4 : 12, 2);\n', '  barraNuova(compact);\n'),
     ('  checkTouch();\n  delay(5);', '  if (!screenOff) barraTempo(pieni(page));\n  if (tastiVolume() && page == HOME && !screenOff) drawGira();\n  checkTouch();\n  toccoGiro();\n  vistaGiro(page == BUDDY && !screenOff);\n  curaGiro(page == BUDDY && !screenOff);\n  delay(5);'),
-    ('void handleLine() {\n', 'void chiudi();\nvoid attLine(const char *);\nvoid tap(int, int);\nvoid handleLine() {\n  if (!strncmp(line, "W;", 2)) { attLine(line); return; }\n  if (!strncmp(line, "TIENI;", 6)) { ditoFinto(line[6] == 49); if (line[6] == 49) tap(160, 120); return; }\n  if (!strncmp(line, "VOCE;", 5)) { voce(constrain(atoi(line + 5), 0, V_QUANTE - 1), true); return; }\n  int ca, cb; if (sscanf(line, "CURA;%d", &ca) == 1) { curaInizia(ca); return; }\n  if (sscanf(line, "BISOGNO;%d;%d", &ca, &cb) == 2) { curaBisogno(ca, cb); return; }\n  if (sscanf(line, "DITO;%d;%d", &ca, &cb) == 2) { ditoFintoA(ca, cb); return; }\n  if (sscanf(line, "MARG;%d", &ca) == 1) { ditoFintoA(-1000, ca); tap(0, ca); return; }\n  if (!strcmp(line, "ESCI")) { chiudi(); return; }  // libera la porta USB per la manutenzione\n'),
+    ('void handleLine() {\n', 'void chiudi();\nvoid attLine(const char *);\nvoid tap(int, int);\nvoid handleLine() {\n  if (!strncmp(line, "C;", 2)) { registroRiga(line); return; }\n  if (!strncmp(line, "W;", 2)) { attLine(line); return; }\n  if (!strncmp(line, "TIENI;", 6)) { ditoFinto(line[6] == 49); if (line[6] == 49) tap(160, 120); return; }\n  if (!strncmp(line, "VOCE;", 5)) { voce(constrain(atoi(line + 5), 0, V_QUANTE - 1), true); return; }\n  int ca, cb; if (sscanf(line, "CURA;%d", &ca) == 1) { curaInizia(ca); return; }\n  if (sscanf(line, "BISOGNO;%d;%d", &ca, &cb) == 2) { curaBisogno(ca, cb); return; }\n  if (sscanf(line, "DITO;%d;%d", &ca, &cb) == 2) { ditoFintoA(ca, cb); return; }\n  if (sscanf(line, "MARG;%d", &ca) == 1) { ditoFintoA(-1000, ca); tap(0, ca); return; }\n  if (!strcmp(line, "ESCI")) { chiudi(); return; }  // libera la porta USB per la manutenzione\n'),
     ('  const Button *set = buttonsFor(page);', '  if (page == HOME && y < HEADER_H && x < 1) return;\n  if (page == HOME && y < HEADER_H && x < 88) { tastoGira(); return; }\n  if (page == HOME && y < HEADER_H && x > 90 && x < 220) { if (voceGiro()) voce(V_TOCCO, true); barraVolume(); drawGira(); return; }\n  if (page == HOME && y < HEADER_H && x > 222 && x < 266) { vistaCambia(); voce(vistaAperta() ? V_STUPORE : V_UFFA, true); drawGira(); return; }\n  const Button *set = buttonsFor(page);')), encoding='utf-8')
 (out / 'claude.cpp').write_text(cambia(leggi('claude.cpp'),
     ('  pcUpdate();\n', '  pcUpdate();\n  attVoce(dancing());\n  vistaReagisci();\n  if (attCambiata()) dirty = true;\n  if (curaCambiata()) dirty = true;\n'),
@@ -106,7 +139,7 @@ void drawBack() {'''),
   }
   tft.drawString(frase, 6, riga, 2);
 '''),
-    ('  tft.drawString(String(total + vTotal) + (total + vTotal == 1 ? " sessione  " : " sessioni  ") +', '  tft.drawString((att ? String() : String(total + vTotal) + (total + vTotal == 1 ? " sessione  " : " sessioni  ")) +'),
+    ('  tft.drawString(String(total + vTotal) + (total + vTotal == 1 ? " sessione  " : " sessioni  ") +', '  if (conClaude()) tft.drawString((att ? String() : String(total + vTotal) + (total + vTotal == 1 ? " sessione  " : " sessioni  ")) +'),
     ('  int busy = allRun();\n', '''  int busy = allRun();
   if (ascoltoStato() && !promptId.length()) { ascoltoDraw(22); return; }
   if (!promptId.length() && !allWait() && now >= forceUntil && curaDraw(22)) return;
@@ -119,6 +152,12 @@ void drawBack() {'''),
 '''),
     (': busy            ? M_BUSY : idleMood(now);', ': busy            ? M_BUSY : vistaAssente() > 184000 ? M_SLEEP : vistaAssente() > 180000 ? M_YAWN : idleMood(now);'),
     ('"Claude Buddy"', '"Buddy"'),
+    # senza Claude Buddy resta sveglio e non mostra sessioni ne' richieste
+    ('static bool anyLive() { return ', 'static bool anyLive() { return !conClaude() || '),
+    ('void vscodeLine(const char *s) {', 'void vscodeLine(const char *s) {\n  if (!conClaude()) return;'),
+    ('void musicLine(const char *s) {', 'void musicLine(const char *s) {\n  static const bool on = funz("musica"); if (!on) return;'),
+    ('void songLine(const char *s) {', 'void songLine(const char *s) {\n  static const bool on = funz("musica"); if (!on) return;'),
+    ('// Titolo del brano: fermo se ci sta', 'String canzoneOra() { return song; }   // per la Scrivania\n// Titolo del brano: fermo se ci sta'),
     ('now - frame < 33)', 'now - frame < (risparmio() ? 80 : 33))'),
     ('static void header() {', 'void barraNuova(bool);\nstatic void header() {'),
     ('  if (clockBase >= 0) {', '  barraNuova(true);\n  if (false) {'),
@@ -163,7 +202,7 @@ static void reagisci() {
   setMood(M[random(5)], 1800); voce(T[random(7)], true);
 """),
     ('    setMood(yes ? M_HEART : M_DIZZY, 2500);\n', '    setMood(yes ? M_HEART : M_DIZZY, 2500);\n    voce(yes ? V_EVVIVA : V_UFFA);\n'),
-    ('extern TFT_eSPI tft;', 'extern TFT_eSPI tft;\n#include "voce.h"\n#include "vista.h"\n#include "cura.h"\nstatic void vistaReagisci(); bool attZitto(); bool risparmio();\nvoid attVoce(bool);\nbool ditoGiu(); void barraVolume(); void ascoltoDraw(int y); static void reagisci(); static uint32_t premuto;\nString indirizzo();\nvoid attLine(const char *); bool attCambiata(); bool attivita(); bool attGioco(); uint32_t attDa(); const String &attNome(); String attFrase(); void attivitaDraw(int y);'),
+    ('extern TFT_eSPI tft;', 'extern TFT_eSPI tft;\n#include "funzioni.h"\nstatic bool conClaude() { static const bool on = funz("claude"); return on; }\n#include "voce.h"\n#include "vista.h"\n#include "cura.h"\nstatic void vistaReagisci(); bool attZitto(); bool risparmio();\nvoid attVoce(bool);\nbool ditoGiu(); void barraVolume(); void ascoltoDraw(int y); static void reagisci(); static uint32_t premuto;\nString indirizzo();\nvoid attLine(const char *); bool attCambiata(); bool attivita(); bool attGioco(); uint32_t attDa(); const String &attNome(); String attFrase(); void attivitaDraw(int y);'),
     ('void claudeTap(int x, int y) {\n  if (blePasskey()) return;\n', 'void claudeTap(int x, int y) {\n  if (blePasskey()) return;\n  if (promptId.length()) { if (toccoMargine() >= 0) return; }   // la fascia a sinistra non risponde al posto tuo\n  else if (curaTocco(x, y)) return;\n'),
     ('void claudeClose() { faceClose();', 'void claudeClose() { curaTogliMargine(); faceClose();'),
     ('static void drawStatus() {\n', '''static void drawStatus() {
@@ -186,7 +225,7 @@ f = cambia(f, ('    g.dx = lookX; g.dy = lookY;\n', '    g.dx = lookX; g.dy = lo
     ('  static uint32_t lastCount = 0, stepAt', '  if (mood == M_HEART || mood == M_GIGGLE || mood == M_SURPRISE || mood == M_WINK || mood == M_CELEBRATE) { float ox, oy; if (vistaVede(ox, oy)) { g.dx += ox; g.dy += oy * .6f; } }\n  static uint32_t lastCount = 0, stepAt'))
 f = cambia(f, ('  f.fillSprite(0);\n  int H = small ? FACE_SMALL_H : FACE_H;', '  f.fillSprite(0); f.shift = small ? 0 : 9;\n  int H = small ? FACE_SMALL_H : FACE_H;'), ('cy = H / 2 + s.dy * z,', 'cy = (small ? H / 2 : 80) + s.dy * z,'), ('  f.pushSprite(0, y, 0, 0, FACE_W, H);', '  f.shift = 0; f.pushSprite(0, y, 0, 0, FACE_W, H);'))
 f, k = re.subn(r'  for \(int yy = 1; yy < H; yy \+= 4\)\n.*?\n    }\n', '  f.scanlines(H);\n', f, count=1, flags=re.S); assert k == 1
-(out / 'face.cpp').write_text('#include "voce.h"\n#include "vista.h"\n#include "cura.h"\n' + f + '\n' + pathlib.Path(__file__).with_name('attivita.inc').read_text(encoding='utf-8') + '\n' + pathlib.Path(__file__).with_name('cura.inc').read_text(encoding='utf-8'), encoding='utf-8')
+(out / 'face.cpp').write_text('#include "funzioni.h"\n#include "voce.h"\n#include "vista.h"\n#include "cura.h"\n' + f + '\n' + pathlib.Path(__file__).with_name('attivita.inc').read_text(encoding='utf-8') + '\n' + pathlib.Path(__file__).with_name('cura.inc').read_text(encoding='utf-8'), encoding='utf-8')
 r = leggi('race.cpp')
 a, b = r.index('static inline void dot('), r.index('static void fillPoly(')
 r = r[:a] + '''static inline void dot(int x, int y, uint8_t c) {

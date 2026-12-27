@@ -5,6 +5,7 @@
 #include "voce.h"
 #include "vista.h"
 #include "cura.h"
+#include "funzioni.h"
 #include <TFT_eSPI.h>
 #include <XPT2046_Touchscreen.h>
 #include "ble_bridge.h"
@@ -461,6 +462,10 @@ bool tastiVolume() {
 void barraNuova(bool compact) { shown.clear(); barraStato(compact); }
 void barraTempo(bool compact) { if (millis() - barAt > 1000) barraStato(compact); }
 
+#include "funzioni.inc"
+#include "scrivania.inc"
+#include "registro.inc"
+
 // ---------- impostazioni ----------
 void Preferences::begin(const char *name) {
   std::string dir = env("BUDDY_DIR", "/var/lib/buddy"); mkdir(dir.c_str(), 0755);
@@ -551,6 +556,8 @@ int main(int argc, char **argv) {
   signal(SIGPIPE, SIG_IGN);
   if (argc > 1 && !strcmp(argv[1], "ponte")) return ponte();
   if (argc > 1 && !strcmp(argv[1], "usb")) return usb();
+  if (argc > 1 && !strcmp(argv[1], "leggi")) return configLeggi();
+  if (argc > 1 && !strcmp(argv[1], "imposta")) return configImposta();
   if (argc > 3 && !strcmp(argv[1], "pappagallo")) return voceProva(argv[2], argv[3]);
   if (argc > 2 && !strcmp(argv[1], "voce")) return voceFile(argv[2]);
   srand(time(nullptr) ^ getpid());
@@ -560,7 +567,7 @@ int main(int argc, char **argv) {
   openKey();
   loadCal();
   openTouch();
-  std::thread(netThread).detach();
+  std::thread(netThread).detach(); scrivaniaAvvia();
   setup();
   if (!calOk && tfd >= 0) calibra();
   for (;;) loop();

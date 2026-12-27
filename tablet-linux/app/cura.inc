@@ -1,18 +1,22 @@
 // ---------- Solo tablet: Buddy da accudire ----------
 #include "cura.h"
+#include "funzioni.h"
+static bool cOn() { static const bool on = funz("cura"); return on; }
+static int oraDa = 23, oraA = 8;
+static bool oraNotte(int h) { return oraDa > oraA ? h >= oraDa || h < oraA : h >= oraDa && h < oraA; }
 #include <Preferences.h>
 #include <time.h>
 #include <vector>
 static float bis[C_QUANTI] = {55, 15, 30, 45}; static Preferences cp; static int nottePref = -1;
 static int scena = -1, chiede = -1; static uint32_t scenaDa, chiedeDa, ultimoGesto, prossima, presenteA, festaDa; static int chieste; static bool cNuova, cVisibile;
-static void cApri() { if (nottePref >= 0) return; cp.begin("cura"); nottePref = cp.getInt("notte", 1); int v[4]; if (sscanf(cp.getString("bisogni", "").c_str(), "%d %d %d %d", v, v + 1, v + 2, v + 3) == 4) for (int i = 0; i < 4; i++) bis[i] = constrain(v[i], 0, 100); }
+static void cApri() { if (nottePref >= 0) return; cp.begin("cura"); nottePref = cp.getInt("notte", 1); oraDa = constrain(cp.getInt("da", 23), 0, 23); oraA = constrain(cp.getInt("a", 8), 0, 23); int v[4]; if (sscanf(cp.getString("bisogni", "").c_str(), "%d %d %d %d", v, v + 1, v + 2, v + 3) == 4) for (int i = 0; i < 4; i++) bis[i] = constrain(v[i], 0, 100); }
 static void cSalva() { char b[40]; snprintf(b, sizeof b, "%d %d %d %d", (int)bis[0], (int)bis[1], (int)bis[2], (int)bis[3]); cp.putString("bisogni", b); }
 bool notteAttiva() { cApri(); return nottePref; }
 void notteCambia() { nottePref = !notteAttiva(); cp.putInt("notte", nottePref); cNuova = true; }
 bool notte() {
   if (!notteAttiva()) return false;
-  static const char *finta = getenv("BUDDY_ORA"); if (finta) { int h = atoi(finta); return h >= 23 || h < 8; }
-  time_t t = time(nullptr); tm l; localtime_r(&t, &l); return l.tm_year > 124 && (l.tm_hour >= 23 || l.tm_hour < 8);   // senza ora giusta non si fida
+  static const char *finta = getenv("BUDDY_ORA"); if (finta) { int h = atoi(finta); return oraNotte(h); }
+  time_t t = time(nullptr); tm l; localtime_r(&t, &l); return l.tm_year > 124 && oraNotte(l.tm_hour);   // senza ora giusta non si fida
 }
 bool curaVista() { return cVisibile; }
 bool curaNanna() { return notte() || scena == C_SONNO; }
@@ -28,7 +32,7 @@ static void cFine(bool bene) {
   scena = -1; cNuova = true; chieste = 0; prossima = millis() + 60000; cSalva();
 }
 void curaInizia(int k) {
-  if (k < 0 || k >= C_QUANTI || notte()) return; cApri();
+  if (k < 0 || k >= C_QUANTI || !cOn() || notte()) return; cApri();
   uint32_t now = millis(); scena = k; scenaDa = ultimoGesto = now; chiede = -1; festaDa = 0; cNuova = true; curaPresenza();
   if (k == C_BAGNO) { sporco.clear(); schiuma.clear(); for (int i = 0; i < 13; i++) sporco.push_back({(float)random(72, 249), (float)random(22, 118), (float)random(7, 13), 1}); }
   if (k == C_GIOCO) { px_ = 160; py_ = 20; vx_ = random(2) ? 60 : -60; vy_ = 0; colpi = 0; colpoA = 0; }
@@ -47,7 +51,7 @@ void curaGiro(bool visibile) {
 static bool qualcuno() { float a, b; return vistaVede(a, b) || (presenteA && (int32_t)(millis() - presenteA) < 15 * 60000) || (attivita() && aActive); }
 static void cChiede(uint32_t now) {
   if (chiede >= 0) { if (now - chiedeDa > 13000) { chiede = -1; cNuova = true; } return; }
-  if (scena >= 0 || festaDa || notte() || attZitto() || (int32_t)(now - prossima) < 0) return;
+  if (!cOn() || scena >= 0 || festaDa || notte() || attZitto() || (int32_t)(now - prossima) < 0) return;
   int k = 0; for (int i = 1; i < C_QUANTI; i++) if (bis[i] > bis[k]) k = i;
   if (bis[k] < 70) return;
   if (!qualcuno()) return;                                    // non bussa a una stanza vuota
@@ -59,7 +63,7 @@ const char *curaTesto() {
 }
 static void mangia(int c) { if (mangiaDa) return; cibo = c; mangiaDa = millis() | 1; ultimoGesto = mangiaDa; voce(V_GNAM, true); }
 bool curaTocco(int x, int y) {
-  curaPresenza(); int m = toccoMargine();
+  curaPresenza(); if (!cOn()) return notte(); int m = toccoMargine();
   if (m >= 0) {
     if (m >= 24 && m < 204) { int k = (m - 24) / 45; if (scena == k) cFine(false); else curaInizia(k); }
     else if (m >= 206) notteCambia();
@@ -169,7 +173,7 @@ static void cMargine() {   // la fascia a sinistra: icone, barrette e luna della
     m.fillRoundRect(5, y + 34, 22, 4, 2, 0x39C7); if (bene > 5) m.fillRoundRect(5, y + 34, 22 * bene / 100.0f, 4, 2, bene < 30 ? TFT_RED : bene < 60 ? TFT_ORANGE : TFT_GREEN);
   }
   bool on = notteAttiva(); m.drawRoundRect(1, 206, 30, 30, 6, on ? 0x5C9F : 0x39C7); m.setTextDatum(MC_DATUM); m.setTextColor(on ? 0xBDFF : 0x7BEF);
-  m.fillCircle(16, 215, 6, on ? 0x9E7F : 0x5AEB); m.fillCircle(19, 213, 5, TFT_BLACK); m.drawString(on ? "23-8" : "no", 16, 229, 1);
+  m.fillCircle(16, 215, 6, on ? 0x9E7F : 0x5AEB); m.fillCircle(19, 213, 5, TFT_BLACK); char o[8]; snprintf(o, sizeof o, "%d-%d", oraDa, oraA); m.drawString(on ? o : "no", 16, 229, 1);
   margine((uint16_t *)m.getPointer(), m.bw, m.bh, true);
 }
 void curaTogliMargine() { era = false; margine(nullptr, 0, 0, false); }
@@ -178,7 +182,7 @@ bool curaDraw(int y) {
   static uint32_t prima; uint32_t now = millis(); float dt_ = min((now - prima) / 1000.0f, .1f), t = now / 1000.0f; prima = now;
   if (scena >= 0 && scena != C_SONNO && (int32_t)(now - ultimoGesto) > 25000) cFine(false);                 // lasciato li': torna alle sue cose
   if (festaDa && (int32_t)(now - festaDa) > 3200) { festaDa = 0; cNuova = true; }
-  cChiede(now); cMargine();
+  cChiede(now); if (cOn()) cMargine();
   if (notte()) dNanna(t, true, dt_);
   else if (scena == C_FAME) dPappa(now, t); else if (scena == C_BAGNO) dBagno(now, t, dt_); else if (scena == C_SONNO) dNanna(t, false, dt_); else if (scena == C_GIOCO) dPalla(now, t, dt_);
   else if (festaDa) { cMuso({88, 82, 0, -5 * fabsf(sinf(t * 7)), 0, 0, 1}, 255, 110, 170, .85f, 160, 66); cBocca(160, 122, 16); f.scanlines(FACE_H); cCuori(t, max(0, (int32_t)(now - festaDa)) / 1000.0f); }

@@ -7,6 +7,7 @@ enum { A_ALTRO, A_WEB, A_GIOCO, A_CODICE, A_SCRITTURA, A_CONTI, A_SLIDE, A_CHAT,
 static int aKind = -1, aActive; static String aName; static uint32_t aLast, aSince; static bool aNew;
 
 void attLine(const char *s) {
+  static const bool on = funz("programmi"); if (!on) return;
   int k, act, n = 0;
   if (sscanf(s, "W;%d;%d;%n", &k, &act, &n) != 2 || !n) return;
   if (k >= A_QUANTE) k = A_ALTRO;
@@ -40,6 +41,7 @@ static int verso(int k) {
 }
 static uint32_t wait_() { return random(20000, 50000); }
 void attVoce(bool musica) {
+  static const bool on = funz("chiacchiere"); if (!on) return;   // parla solo se toccato o se ha bisogno
   static uint32_t seen, next; static String lastName; uint32_t now = millis();
   static uint32_t used; bool fresh = aLast && now - aLast < 6000, use = fresh && (aActive || attivita()); static bool was;
   if (use || (fresh && !was)) used = now; was = fresh;

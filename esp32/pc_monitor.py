@@ -23,6 +23,7 @@ from comandi import Runner
 from gettoni import TokenCounter
 from musica import Listener
 from programma import AppWatcher
+from registro import Log
 import tablet as tablet_link
 
 INTERVAL = 1.0
@@ -184,7 +185,7 @@ def handle(raw, runner):
     return ""
 
 
-def serve(port, send, inbox, runner, until, claude):
+def serve(port, send, inbox, runner, until, claude, feed=None):
     """Fino a `until` ascolta i pulsanti premuti sui due schermi."""
     while True:
         replies = [runner.tick()]
@@ -197,6 +198,8 @@ def serve(port, send, inbox, runner, until, claude):
             pass
         if claude.poll():
             send(claude.line())
+        if feed:
+            feed()
         for reply in filter(None, replies):
             send(f"M;{reply}\n".encode("ascii", "replace"))
         if time.monotonic() >= until:
@@ -227,7 +230,13 @@ def main():
     next_try = 0.0
     inbox = queue.Queue(maxsize=50)  # righe dal tablet
 
+    actions = Log(claude)
+    actions_ok = True
+
     def from_tablet(raw):
+        if raw.startswith("CLA;"):  # pagina Claude aperta sul tablet
+            actions.ask(raw)
+            return
         try:
             inbox.put_nowait(raw)
         except queue.Full:
@@ -244,6 +253,17 @@ def main():
                 p.write(data)
         except Exception:  # scheda scollegata: se ne occupa il ciclo principale
             pass
+
+    def feed():
+        nonlocal actions_ok
+        try:
+            for row in actions.poll():
+                tab.write(row)
+            actions_ok = True
+        except Exception as e:  # la pagina Claude non deve mai fermare il monitor
+            if actions_ok:
+                log.info("Azioni di Claude non disponibili: %s", type(e).__name__)
+            actions_ok = False
 
     def send(data):
         if tab:
@@ -278,7 +298,7 @@ def main():
                 send(b"K;%d\n" % tokens.total)
                 if args.count:
                     print(line.decode().strip())
-                serve(port, send, inbox, runner, start + INTERVAL, claude)
+                serve(port, send, inbox, runner, start + INTERVAL, claude, feed if tab else None)
                 if sent == 3:
                     log.info("Dati inviati: %s", line.decode().strip())
                 sent += 1
