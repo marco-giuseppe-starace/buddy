@@ -1,0 +1,2 @@
+#!/bin/sh
+exec /usr/local/bin/buddy >/run/buddy.log 2>&1

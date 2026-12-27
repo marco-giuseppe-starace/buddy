@@ -1,0 +1,301 @@
+// SPDX-License-Identifier: GPL-2.0
+/* Tablet ZL10 (MT6582, 1 GB, 800x1280) - sistema definitivo; schermo lasciato acceso da LK.
+ * Touch, carica batteria e CONSYS (Wi-Fi) attivi. */
+/dts-v1/;
+#include "mt6582.dtsi"
+#include <dt-bindings/clock/mediatek,mt6582-clk.h>
+#include <dt-bindings/gpio/gpio.h>
+
+/ {
+	model = "ZL10 (MT6582)";
+	compatible = "eco,zl10", "mediatek,mt6582";
+
+	arch-timer {
+		compatible = "arm,armv7-timer";
+		interrupt-parent = <&gic>;
+		interrupts = <GIC_PPI 13 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 14 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 11 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
+			     <GIC_PPI 10 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>;
+		clock-frequency = <13000000>;
+		arm,cpu-registers-not-fw-configured;
+	};
+
+	chosen {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+		bootargs = "console=tty0 loglevel=4 rdinit=/init panic=10 softlockup_panic=1 mt6323_charger.charge_limit=80 blkdevparts=mmcblk0:16M@0x2900000(boot),16M@0x3900000(recovery),13000M@0x6B680000(radice)";
+
+		framebuffer@bf200000 {
+			compatible = "simple-framebuffer";
+			memory-region = <&fb_mem>;
+			width = <800>;
+			height = <1280>;
+			stride = <1600>;
+			format = "r5g6b5";
+		};
+	};
+
+	usb_clk: dummy-usb-clk {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <48000000>;
+	};
+
+	msdc_src: dummy-msdc-src {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <200000000>;
+	};
+
+	msdc_hclk: dummy-msdc-hclk {
+		compatible = "fixed-clock";
+		#clock-cells = <0>;
+		clock-frequency = <100000000>;
+	};
+
+	mmc_vmmc: regulator-vmmc {
+		compatible = "regulator-fixed";
+		regulator-name = "emmc-vmmc";
+		regulator-min-microvolt = <3300000>;
+		regulator-max-microvolt = <3300000>;
+		regulator-always-on;
+	};
+
+	soc {
+		backlight@1400a000 {
+			compatible = "jlinksz,mt6582-bls-backlight";
+			reg = <0x1400a000 0x400>, <0x1400e080 0x20>;
+		};
+
+		mmc0: mmc@11230000 {
+			compatible = "mediatek,mt8135-mmc";   /* MSDC v1 (MT6589/MT6582) — в mainline покрыт mt8135 */
+			reg = <0x11230000 0x1000>;
+			interrupts = <GIC_SPI 39 IRQ_TYPE_LEVEL_LOW>;
+			clocks = <&msdc_src>, <&msdc_hclk>;
+			clock-names = "source", "hclk";
+			vmmc-supply = <&mmc_vmmc>;
+			bus-width = <8>;
+			max-frequency = <50000000>;	/* HS52: источник 200 МГц (как hclks[] стока) / 4; было 12,5 МГц = 11 МБ/с */
+			cap-mmc-highspeed;
+			non-removable;
+			no-sd;
+			no-sdio;
+			status = "okay";
+		};
+
+		infracfg: syscon@10001000 {
+			compatible = "mediatek,mt6582-infracfg", "syscon";
+			reg = <0x10001000 0x1000>;
+			#clock-cells = <1>;
+		};
+
+		pericfg: syscon@10003000 {
+			compatible = "mediatek,mt6582-pericfg", "syscon";
+			reg = <0x10003000 0x1000>;
+			#clock-cells = <1>;
+		};
+
+		pwrap: pwrap@1000d000 {
+			compatible = "mediatek,mt6582-pwrap";
+			reg = <0x1000d000 0x1000>;
+			reg-names = "pwrap";
+			interrupts = <GIC_SPI 115 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&uart_clk>, <&infracfg CLK_INFRA_PMICWRAP>;
+			clock-names = "spi", "wrap";
+
+			pmic: mt6323 {
+				compatible = "mediatek,mt6323";
+				rtc {
+					compatible = "mediatek,mt6323-rtc";
+					mediatek,year-base-1968;	/* come LK e Android */
+				};
+
+				power-controller {
+					compatible = "mediatek,mt6323-pwrc";
+				};
+
+				charger {
+					compatible = "jlinksz,mt6323-charger";
+				};
+
+				regulators {
+					compatible = "mediatek,mt6323-regulator";
+					vgp1: ldo_vgp1 {
+						regulator-name = "vgp1";
+						regulator-min-microvolt = <3300000>;
+						regulator-max-microvolt = <3300000>;
+					};
+					vgp2: ldo_vgp2 {
+						regulator-name = "vgp2";
+						regulator-min-microvolt = <2800000>;
+						regulator-max-microvolt = <2800000>;
+					};
+					vcn18: ldo_vcn18 {
+						regulator-name = "vcn18";
+						regulator-min-microvolt = <1800000>;
+						regulator-max-microvolt = <1800000>;
+					};
+					vcn28: ldo_vcn28 {
+						regulator-name = "vcn28";
+						regulator-min-microvolt = <2800000>;
+						regulator-max-microvolt = <2800000>;
+					};
+					vcn33_bt: ldo_vcn33_bt {
+						regulator-name = "vcn33_bt";
+						regulator-min-microvolt = <3300000>;
+						regulator-max-microvolt = <3600000>;
+					};
+					vcn33_wifi: ldo_vcn33_wifi {
+						regulator-name = "vcn33_wifi";
+						regulator-min-microvolt = <3300000>;
+						regulator-max-microvolt = <3600000>;
+					};
+				};
+			};
+		};
+
+		gpio0: gpio@10005000 {
+			compatible = "brcm,bcm6345-gpio";
+			reg-names = "dat", "set", "clr", "dirout", "dirin";
+			reg = <0x10005500 4>, <0x10005404 4>, <0x10005408 4>, <0x10005004 4>, <0x10005008 4>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			ngpios = <16>;
+			native-endian;
+		};
+
+		i2c0: i2c@11007000 {
+			compatible = "mediatek,mt6589-i2c";
+			reg = <0x11007000 0x70>, <0x11000200 0x80>;
+			interrupts = <GIC_SPI 44 IRQ_TYPE_LEVEL_LOW>;
+			clocks = <&pericfg CLK_PERI_I2C0>, <&pericfg CLK_PERI_AP_DMA>;
+			clock-names = "main", "dma";
+			clock-div = <1>;
+			clock-frequency = <300000>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+
+			touchscreen@40 {
+				compatible = "silead,gsl1680";
+				reg = <0x40>;
+				power-gpios = <&gpio0 14 GPIO_ACTIVE_HIGH>;
+				vddio-supply = <&vgp1>;
+				avdd-supply = <&vgp2>;
+				firmware-name = "gsl1680-zl10.fw";
+				touchscreen-size-x = <1660>;
+				touchscreen-size-y = <895>;
+				touchscreen-inverted-x;
+				touchscreen-swapped-x-y;
+				silead,max-fingers = <5>;
+			};
+		};
+
+		conn_pd: power-controller@10006000 {
+			compatible = "mediatek,mt6582-conn-pd";
+			reg = <0x10006000 0x1000>;
+			mediatek,infracfg = <&infracfg>;
+			#power-domain-cells = <0>;
+		};
+
+		btif: btif@1100c000 {
+			compatible = "mediatek,btif";
+			reg = <0x1100c000 0x1000>;
+			interrupts = <GIC_SPI 50 IRQ_TYPE_LEVEL_LOW>;
+			clocks = <&pericfg CLK_PERI_BTIF>, <&pericfg CLK_PERI_AP_DMA>;
+			clock-names = "btifc", "apdmac";
+		};
+
+		btif_tx: btif_tx@11000780 {
+			compatible = "mediatek,btif_tx";
+			reg = <0x11000780 0x80>;
+			interrupts = <GIC_SPI 71 IRQ_TYPE_LEVEL_LOW>;
+		};
+
+		btif_rx: btif_rx@11000800 {
+			compatible = "mediatek,btif_rx";
+			reg = <0x11000800 0x80>;
+			interrupts = <GIC_SPI 72 IRQ_TYPE_LEVEL_LOW>;
+		};
+
+		consys: connectivity@18070000 {
+			compatible = "mediatek,mt6582-consys";
+			reg = <0x18070000 0x1000>, <0x10000000 0x2000>;
+			/* CONN2AP BTIF wakeup: IRQ 217 в /proc/interrupts штатного ядра = GIC SPI 185 */
+			interrupts = <GIC_SPI 185 IRQ_TYPE_LEVEL_LOW>;
+			power-domains = <&conn_pd>;
+			clocks = <&infracfg CLK_INFRA_CONNMCU>;
+			clock-names = "consysbus";
+			vcn18-supply = <&vcn18>;
+			vcn28-supply = <&vcn28>;
+			vcn33_bt-supply = <&vcn33_bt>;
+			vcn33_wifi-supply = <&vcn33_wifi>;
+			mediatek,pwrap-regmap = <&pwrap>;
+			memory-region = <&consys_emi>;
+		};
+
+		wifi: wifi@180f0000 {
+			compatible = "mediatek,wifi";
+			reg = <0x180f0000 0x10000>;
+			/* WF_HIF_IRQ_ID = 216 в downstream x_define_irq.h (L,LEVEL) -> SPI 184; без DMA — PIO */
+			interrupts = <GIC_SPI 184 IRQ_TYPE_LEVEL_LOW>;
+		};
+
+		/* piedini 48-63: il 49 sta alto in Android */
+		gpio3: gpio@10005030 {
+			compatible = "brcm,bcm6345-gpio";
+			reg-names = "dat", "set", "clr", "dirout", "dirin";
+			reg = <0x10005530 4>, <0x10005434 4>, <0x10005438 4>, <0x10005034 4>, <0x10005038 4>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			ngpios = <16>;
+			native-endian;
+
+			pin49-hog {
+				gpio-hog;
+				gpios = <1 GPIO_ACTIVE_HIGH>;
+				output-high;
+			};
+		};
+
+		usb_phy: usb-phy@11210800 {
+			compatible = "mediatek,mt6582-usb-phy";
+			reg = <0x11210800 0x100>, <0x10003000 0x100>;
+			#phy-cells = <0>;
+		};
+
+		usb0: usb@11200000 {
+			compatible = "mediatek,mtk-musb";
+			reg = <0x11200000 0x1000>;
+			interrupts = <GIC_SPI 32 IRQ_TYPE_LEVEL_LOW>;
+			interrupt-names = "mc";
+			clocks = <&usb_clk>, <&usb_clk>, <&usb_clk>;
+			clock-names = "main", "mcu", "univpll";
+			phys = <&usb_phy>;
+			dr_mode = "peripheral";
+		};
+	};
+
+	memory@80000000 {
+		device_type = "memory";
+		reg = <0x80000000 0x3c000000>;
+	};
+
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		consys_emi: consys@bb000000 {
+			reg = <0xbb000000 0x100000>;
+			no-map;
+		};
+
+		/* mtkfb di Android: 0xbf200000-0xbfffffff */
+		fb_mem: framebuffer@bf200000 {
+			reg = <0xbf200000 0xe00000>;
+			no-map;
+		};
+	};
+};

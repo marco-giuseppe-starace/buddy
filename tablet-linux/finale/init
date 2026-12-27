@@ -1,0 +1,21 @@
+#!/bin/busybox sh
+# Primo avvio: trova il sistema nella memoria interna e gli passa il comando. Se manca, apre una shell di soccorso via USB.
+/bin/busybox --install -s /bin
+export PATH=/bin
+mount -t devtmpfs devtmpfs /dev 2>/dev/null; mount -t proc proc /proc; mount -t sysfs sysfs /sys
+watchdog -T 30 -t 5 /dev/watchdog
+R=/dev/mmcblk0p3
+i=0; while [ $i -lt 20 ] && [ ! -b $R ]; do sleep .5; i=$((i+1)); done
+# "noload": se dentro c'e' ancora Android non va toccato nemmeno il registro del disco
+if ! grep -q soccorso /proc/cmdline && mount -t ext4 -o ro,noload $R /radice && [ -f /radice/etc/zl10/sistema ]; then
+  umount /radice
+  if mount -t ext4 -o ro,noatime $R /radice; then
+    killall watchdog; umount /sys /proc; mount --move /dev /radice/dev
+    exec switch_root /radice /sbin/init
+  fi
+fi
+umount /radice 2>/dev/null
+mkdir -p /dev/pts; mount -t devpts devpts /dev/pts; mount -t debugfs debugfs /sys/kernel/debug
+exec </dev/tty0 >/dev/tty0 2>&1
+echo; echo "=== MODO SOCCORSO: shell sulla porta USB ==="
+while :; do [ -c /dev/ttyGS0 ] && setsid sh -c 'exec sh -i </dev/ttyGS0 >/dev/ttyGS0 2>&1'; sleep 1; done

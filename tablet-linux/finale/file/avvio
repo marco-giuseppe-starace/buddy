@@ -1,0 +1,13 @@
+#!/bin/sh
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+mount -t proc proc /proc; mount -t sysfs sysfs /sys
+mkdir -p /dev/pts /dev/shm; mount -t devpts devpts /dev/pts; mount -t tmpfs tmpfs /dev/shm
+mount -t tmpfs -o mode=755 tmpfs /run; mount -t tmpfs -o mode=1777 tmpfs /tmp; mkdir -p /run/wpa
+e2fsck -p /dev/mmcblk0p3 >/run/controllo.log 2>&1; [ $? -ge 2 ] && [ $? -lt 4 ] && reboot -f
+mount -o remount,rw,noatime /
+hostname buddy-tablet; ifconfig lo 127.0.0.1 up; hwclock -s -u 2>/dev/null
+for v in /sys/class/vtconsole/vtcon*; do grep -q 'frame buffer' $v/name && echo 0 > $v/bind; done
+if [ ! -s /etc/dropbear/chiave ]; then dropbearkey -t ed25519 -f /etc/dropbear/chiave.n >/dev/null 2>&1; sync; mv /etc/dropbear/chiave.n /etc/dropbear/chiave; sync; fi
+sh /root/wifi.sh >/run/wifi.log 2>&1 &
+# voce, tasti e occhi di Buddy (sorgenti in suono/ e occhi/): se i moduli mancano, resta solo muto o cieco
+for m in soundcore snd snd-timer snd-pcm snd-pcm-oss zl10-audio zl10-tasti zl10-occhi; do insmod /root/audio/$m.ko; done >/run/audio.log 2>&1

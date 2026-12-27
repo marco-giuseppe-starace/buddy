@@ -1,0 +1,12 @@
+# Tablet Buddy: tutto quello che parte all'accensione (init di busybox, non OpenRC)
+::sysinit:/etc/zl10/avvio
+::respawn:/sbin/watchdog -F -T 30 -t 5 /dev/watchdog
+::respawn:/etc/zl10/buddy
+::respawn:/etc/zl10/rete
+::respawn:/etc/zl10/indirizzo
+::respawn:/usr/sbin/dropbear -F -E -s -j -k -K 10 -r /etc/dropbear/chiave
+::respawn:/usr/sbin/ntpd -n -p pool.ntp.org
+::respawn:/etc/zl10/batteria
+ttyGS0::respawn:/usr/local/bin/buddy usb
+::ctrlaltdel:/sbin/reboot
+::shutdown:/etc/zl10/spegni

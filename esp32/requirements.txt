@@ -1,0 +1,11 @@
+pyserial
+HardwareMonitor
+psutil
+pycaw
+winrt-runtime
+winrt-Windows.Media.Control
+winrt-Windows.Foundation
+winrt-Windows.Foundation.Collections
+numpy
+ai-edge-litert
+PyAudioWPatch

@@ -1,0 +1,23 @@
+# dati privati: mai pubblicare
+chiavi/
+backup/
+dal-tablet/
+*.log
+*.pem
+wpa_supplicant*.conf
+# prodotti e copie
+.venv/
+venv/
+.pio/
+__pycache__/
+*.bin
+*.img
+*.ko
+*.tar.gz
+*.raw
+*.wav
+*.prima*
+tablet-linux/app/tablet/
+tablet-linux/app/immagini/
+tablet-linux/occhi/occhi
+tablet-linux/suono/moduli/

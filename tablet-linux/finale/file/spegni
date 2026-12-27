@@ -1,0 +1,2 @@
+#!/bin/sh
+hwclock -w -u 2>/dev/null; killall buddy; sync; mount -o remount,ro /

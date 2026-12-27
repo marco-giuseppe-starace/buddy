@@ -1,0 +1,6 @@
+#!/bin/sh
+# Wi-Fi: aspetta la scheda e le credenziali, poi resta collegato
+C=/etc/wpa_supplicant/wpa_supplicant.conf
+[ -d /sys/class/net/wlan0 ] && [ -s $C ] || { sleep 3; exit; }
+ifconfig wlan0 up
+exec /sbin/wpa_supplicant -i wlan0 -c $C >/run/wpa.log 2>&1

@@ -1,0 +1,4 @@
+#!/bin/sh
+[ -d /sys/class/net/wlan0 ] && [ -s /etc/wpa_supplicant/wpa_supplicant.conf ] || { sleep 3; exit; }
+/usr/sbin/iw dev wlan0 set power_save off 2>/dev/null
+exec /sbin/udhcpc -f -i wlan0 -s /root/dhcp.sh -x hostname:buddy-tablet -t 5 -A 5 >/run/dhcp.log 2>&1

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Batteria quasi finita e niente corrente: spegne con ordine, dopo due letture di seguito
+B=/sys/class/power_supply/battery; n=0; k=0; D=/var/lib/buddy/batteria.log
+while sleep 30; do
+  # dal PC al massimo 450 mA; da un caricatore da muro 800 mA
+  I=800000; grep -q configured /sys/class/udc/*/state && I=450000
+  [ "$(cat $B/constant_charge_current_max)" = $I ] || echo $I > $B/constant_charge_current_max
+  if [ "$(cat $B/capacity)" -le 4 ] && [ "$(cat /sys/class/power_supply/charger/online)" = 0 ]; then n=$((n+1)); else n=0; fi
+  [ $n -ge 3 ] && poweroff
+  # diario: una riga ogni 10 minuti, ultimi 7 giorni circa
+  k=$((k+1)); if [ $((k % 20)) = 1 ]; then
+    echo "$(date '+%F %T') $(cat $B/capacity)% $(cat $B/voltage_now) uV $(cat $B/current_now) uA max $I luce $(cat /sys/class/backlight/*/brightness) occhi $(cat /sys/module/zl10_occhi/parameters/acceso)" >> $D
+    [ $(wc -l < $D) -gt 1100 ] && tail -n 1000 $D > $D.n && mv $D.n $D
+  fi
+done

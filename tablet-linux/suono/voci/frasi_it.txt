@@ -1,0 +1,30 @@
+15|Ho tantissima fame!
+15|Ho tanta fame! Mi dai la pappa?
+15|La pancia fa brum brum! Pappa!
+15|Voglio un biscotto! Per favore!
+15|Pappa! Pappa! Pappa!
+16|Ho tantissimo sonno!
+16|Che sonno! Mi metti a nanna?
+16|Voglio fare la nanna!
+16|Sono tanto stanco! Buonanotte!
+17|Fammi il bagnetto!
+17|Sono tutto sporco! Bagnetto!
+17|Sono sporco! Mi lavi con la schiuma?
+17|Mi fai il bagnetto? Per favore!
+18|Vuoi giocare con me?
+18|Mi annoio! Vuoi giocare a palla?
+18|Dai, gioca con me!
+18|Palla! Palla! Lancia la palla!
+19|Grazie!
+19|Evviva! Grazie!
+19|Ti voglio bene!
+19|Sei il mio migliore amico!
+20|Basta, sono pieno!
+20|Che buono! Pancia piena!
+20|Buonissimo! Grazie!
+21|Sono pulito pulito!
+21|Che bello! Profumo di fiori!
+21|Tutto pulito! Grazie!
+22|Buongiorno!
+22|Che bella dormita!
+22|Buongiorno! Vuoi giocare con me?
